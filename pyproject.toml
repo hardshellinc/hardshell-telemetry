@@ -1,6 +1,6 @@
 [project]
 name = "hardshell-telemetry"
-version = "0.0.0"
+version = "0.1.0"
 description = "Official Hardshell client for sending AI/RAG telemetry and reading derived reports"
 readme = "README.md"
 requires-python = ">=3.11"
