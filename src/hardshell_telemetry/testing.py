@@ -64,22 +64,33 @@ __all__ = [
 
 @dataclass
 class IngestDocumentsCall:
-    """One recorded ``ingest_documents`` call: the items and the request-level
-    ``source``/``corpus`` they were sent with."""
+    """One recorded ``ingest_documents`` call."""
 
     documents: list[Document | dict[str, Any]]
+    """The documents passed, in order, exactly as given — typed
+    :class:`~hardshell_telemetry.Document` objects or raw dicts."""
+
     source: str | None
+    """The request-level ``source`` argument as passed, or ``None`` if omitted.
+    The mock records the literal argument; it does no client-default resolution."""
+
     corpus: str | None
+    """The request-level ``corpus`` argument as passed, or ``None`` if omitted."""
 
 
 @dataclass
 class IngestChunksCall:
-    """One recorded ``ingest_chunks`` call: the items and the request-level
-    ``source``/``corpus`` they were sent with."""
+    """One recorded ``ingest_chunks`` call."""
 
     chunks: list[Chunk | dict[str, Any]]
+    """The chunks passed, in order, exactly as given — typed
+    :class:`~hardshell_telemetry.Chunk` objects or raw dicts."""
+
     source: str | None
+    """The request-level ``source`` argument as passed, or ``None`` if omitted."""
+
     corpus: str | None
+    """The request-level ``corpus`` argument as passed, or ``None`` if omitted."""
 
 
 @dataclass
@@ -88,9 +99,17 @@ class ReportQuery:
     caller asked for."""
 
     window_start: datetime | str | None = None
+    """The ``window_start`` argument as passed (a ``datetime``, an ISO-8601
+    string, or ``None`` for no lower bound)."""
+
     window_end: datetime | str | None = None
+    """The ``window_end`` argument as passed, or ``None`` for no upper bound."""
+
     limit: int | None = None
+    """The ``limit`` (page size) argument, or ``None`` for the server default."""
+
     offset: int | None = None
+    """The ``offset`` (page offset) argument, or ``None``."""
 
 
 def _link_count(chunk: Chunk | dict[str, Any]) -> int:
@@ -112,16 +131,33 @@ class MockTelemetryClient(TelemetryClient):
 
     Records every call and sends nothing. Inspect what your code sent through
     :attr:`documents`, :attr:`chunks`, and :attr:`spans` (flattened across
-    calls, in call order), or the per-call logs
-    :attr:`ingest_documents_calls` / :attr:`ingest_chunks_calls` /
-    :attr:`ingest_spans_calls` when you need the request-level
-    ``source``/``corpus``. Ingest methods return results with truthful counts;
-    :meth:`document_access_report` returns whatever report you seed.
+    calls, in call order), or the per-call logs below when you need the
+    request-level ``source``/``corpus``. Ingest methods return results with
+    truthful counts; :meth:`document_access_report` returns whatever report you
+    seed.
 
     Args:
         report: The report :meth:`document_access_report` returns (build one
             with :func:`make_report`). Defaults to an empty report; you can
             also reassign :attr:`report` between calls.
+
+    Attributes:
+        report: The :class:`~hardshell_telemetry.DocumentAccessReport` that
+            :meth:`document_access_report` returns. Reassign it between calls to
+            script different responses.
+        ingest_documents_calls: One :class:`IngestDocumentsCall` per
+            :meth:`ingest_documents` call, in call order.
+        ingest_chunks_calls: One :class:`IngestChunksCall` per
+            :meth:`ingest_chunks` call, in call order.
+        ingest_spans_calls: One list of spans per :meth:`ingest_spans` call, in
+            call order (a :meth:`record_retrieval` call appears here as a
+            one-span batch).
+        report_queries: One :class:`ReportQuery` per
+            :meth:`document_access_report` call, capturing the window and paging
+            requested.
+
+    These lists are yours to read; treat them as append-only history rather than
+    mutating them.
     """
 
     def __init__(self, *, report: DocumentAccessReport | None = None) -> None:
